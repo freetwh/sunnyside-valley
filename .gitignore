@@ -1,0 +1,6 @@
+# Local build-time source packs (game assets are already built into assets/)
+_assets_src/
+_audio_src/
+.DS_Store
+node_modules/
+*.log

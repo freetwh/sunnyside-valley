@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#173b2c">
+  <title>晨露谷 · Sunnyside Valley</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232c6b45'/%3E%3Cpath d='M16 25V11' stroke='%23ffd166' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M16 15c-6 0-8-4-8-8 6 0 8 3 8 8zm0 0c6 0 8-4 8-8-6 0-8 3-8 8z' fill='%2396dd72'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <div id="gameFrame" class="game-frame">
+    <canvas id="game" width="1280" height="720" aria-label="晨露谷游戏画面"></canvas>
+
+    <!-- ================= HUD ================= -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-top">
+        <div class="date-card">
+          <div class="date-line">
+            <span class="season-dot"></span>
+            <span id="dateText">春 · 第 1 天</span>
+            <span id="weekdayText" class="weekday">周一</span>
+          </div>
+          <div class="clock-line">
+            <span id="clockText" class="clock">06:00</span>
+            <span id="weatherChip" class="weather-chip">☀ 晴朗</span>
+          </div>
+          <div class="day-progress"><i id="dayProgress"></i></div>
+        </div>
+
+        <div class="hud-top-right">
+          <div class="gold-pill" title="金币">
+            <span class="coin"></span>
+            <b id="goldText">120</b><small>G</small>
+          </div>
+          <button class="icon-btn" id="btnBag" title="背包 (B)" aria-label="打开背包">包</button>
+          <button class="icon-btn" id="btnSound" title="声音 (M)" aria-label="开关声音">♪</button>
+          <button class="icon-btn" id="btnMenu" title="菜单 (Esc)" aria-label="打开菜单">≡</button>
+        </div>
+      </div>
+
+      <div class="hud-side">
+        <div class="vitals">
+          <div class="vital-row">
+            <span class="vital-label">体力</span>
+            <div class="bar"><i id="energyFill"></i></div>
+            <span id="energyText" class="vital-num">100</span>
+          </div>
+          <div class="vital-row">
+            <span class="vital-label">水壶</span>
+            <div class="bar water"><i id="waterFill"></i></div>
+            <span id="waterText" class="vital-num">30</span>
+          </div>
+        </div>
+
+        <div class="tracker" id="tracker">
+          <div class="tracker-head">
+            <span class="tracker-title">农场手记</span>
+            <span id="trackerCount" class="tracker-count">0 / 6</span>
+          </div>
+          <ul id="goalList" class="goal-list"></ul>
+          <div id="trackerNote" class="tracker-note hidden">全部完成啦，接下来按自己的节奏慢慢经营吧。</div>
+        </div>
+      </div>
+
+      <div id="contextHint" class="context-hint hidden"></div>
+
+      <div class="hud-bottom">
+        <div id="hotbar" class="hotbar" aria-label="工具快捷栏"></div>
+        <button id="seedLine" class="seed-line" title="点击打开背包更换种子">种子：防风草 × 8</button>
+      </div>
+
+      <div class="touch-controls" id="touchControls">
+        <div class="dpad">
+          <button class="dpad-btn up" data-dir="up" aria-label="向上">▲</button>
+          <button class="dpad-btn left" data-dir="left" aria-label="向左">◀</button>
+          <span class="dpad-center"></span>
+          <button class="dpad-btn right" data-dir="right" aria-label="向右">▶</button>
+          <button class="dpad-btn down" data-dir="down" aria-label="向下">▼</button>
+        </div>
+        <div class="touch-actions">
+          <button class="touch-run" id="touchRun" aria-label="切换奔跑">跑</button>
+          <button class="touch-action" id="touchAction" aria-label="使用工具">用</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= FISHING ================= -->
+    <div id="fishing" class="fishing-layer hidden">
+      <div class="fish-card">
+        <div class="fish-eyebrow">咬钩啦！</div>
+        <div class="fish-title" id="fishTitle">稳住鱼线，把小鱼收上来</div>
+        <div class="fish-body">
+          <div class="fish-meter" id="fishMeter">
+            <div class="fish-zone" id="fishZone"></div>
+            <div class="fish-target" id="fishTarget"><img src="assets/items/fish.png" alt="小鱼"></div>
+          </div>
+          <div class="fish-side">
+            <div class="fish-progress-label">收线进度 <b id="fishPct">40%</b></div>
+            <div class="fish-progress"><i id="fishProgress"></i></div>
+            <p class="fish-help">按住 <kbd>空格</kbd> 或 <kbd>鼠标左键</kbd><br>让绿色区域一直罩住游动的小鱼。</p>
+            <p class="fish-tip">松开按键，绿区会慢慢下沉。</p>
+            <button id="fishCancel" class="btn small ghost-dark">收竿 (Esc)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= DIALOGUE ================= -->
+    <div id="dialogue" class="dialogue-layer hidden">
+      <div class="dialogue-box" id="dialogueBox">
+        <div class="dialogue-portrait"><canvas id="portraitCanvas" width="160" height="160"></canvas></div>
+        <div class="dialogue-main">
+          <div class="dialogue-head">
+            <b id="dialogueName">梅姨</b>
+            <span id="dialogueRole">阿禾杂货铺 · 店主</span>
+          </div>
+          <p id="dialogueText" class="dialogue-text"></p>
+          <button id="dialogueNext" class="dialogue-next">继续 <kbd>E</kbd> ▸</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= MODAL ================= -->
+    <div id="modalLayer" class="modal-layer hidden">
+      <div class="modal-backdrop" id="modalBackdrop"></div>
+      <div class="modal-panel" id="modalPanel" role="dialog" aria-modal="true"></div>
+    </div>
+
+    <!-- ================= FADE / TOASTS ================= -->
+    <div id="fade" class="fade"></div>
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+
+    <!-- ================= TITLE ================= -->
+    <section id="titleScreen" class="title-screen">
+      <div class="title-inner">
+        <div class="title-eyebrow"><i></i>SUNNYSIDE VALLEY</div>
+        <h1 class="logo">晨露<span>谷</span></h1>
+        <p class="tagline">在风与麦浪之间，把小日子种成诗。</p>
+        <p class="lede">继承一座小小的农场：翻土、播种、浇水，去池塘边钓鱼，到镇上和邻居聊聊天。每一天，都离你梦想中的田园更近一点。</p>
+        <div class="title-actions">
+          <button id="btnContinue" class="btn primary big hidden">
+            <span>继续旅程</span><small id="continueInfo">第 1 天 · 120 G</small>
+          </button>
+          <button id="btnNew" class="btn primary big">
+            <span>开始新游戏</span><small>从第一天的清晨开始</small>
+          </button>
+          <button id="btnHelp" class="btn ghost">操作说明</button>
+        </div>
+        <div class="title-meta">
+          <span>11 种作物</span><i>·</i><span>3 位镇民</span><i>·</i><span>1 座池塘</span><i>·</i><span>慢节奏经营</span>
+        </div>
+        <div id="titleLoading" class="title-loading">正在整理农场…</div>
+      </div>
+      <div class="title-credit">美术素材 Sunnyside World · 音效 Kenney.nl (CC0)</div>
+      <div class="rotate-tip">↻ 横屏游玩更顺手</div>
+    </section>
+  </div>
+</div>
+<div class="rotate-overlay" id="rotateOverlay" aria-hidden="true">
+  <div class="rotate-card">
+    <div class="rotate-phone"><i></i></div>
+    <h3>请横屏游玩</h3>
+    <p>晨露谷的农场有点宽，把手机横过来，视野会更舒服。</p>
+  </div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
