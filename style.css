@@ -99,7 +99,8 @@ canvas#game {
   font-size: 14px;
 }
 .hud > * { pointer-events: none; }
-.hud button, .hud .hotbar, .hud .seed-line, .hud .context-hint, .hud .tracker, .hud .touch-controls { pointer-events: auto; }
+.hud button, .hud .hotbar, .hud .seed-line, .hud .context-hint, .hud .tracker { pointer-events: auto; }
+.hud .touch-controls { pointer-events: none; }
 
 .hud-top {
   position: absolute;
@@ -743,4 +744,89 @@ canvas#game {
 /* keep the rotate prompt above the landscape frame on portrait phones */
 @media (orientation: portrait) and (max-width: 760px) {
   .rotate-overlay { display: flex !important; }
+}
+
+/* ============================================================ MOBILE TOUCH POLISH
+   Fixes real-phone landscape issues: clickable hotbar, compact HUD/提示, no overlaps. */
+button, .slot, .bag-item { -webkit-tap-highlight-color: transparent; }
+.slot, .dpad-btn, .touch-action, .touch-run, .icon-btn, .btn, .modal-close, .bag-item, .context-hint { touch-action: manipulation; }
+
+/* Short landscape viewports (phones): compact the top HUD so the farm stays visible. */
+@media (max-height: 450px) {
+  .hud-top { top: 8px; left: 10px; right: 10px; }
+  .date-card { min-width: 0; padding: 6px 10px 7px; border-radius: 12px; }
+  .date-line { font-size: 11.5px; gap: 6px; }
+  .season-dot { width: 7px; height: 7px; box-shadow: 0 0 0 2px rgba(119, 200, 90, .2); }
+  .weekday { font-size: 9.5px; padding: 1px 6px 2px; }
+  .clock-line { gap: 6px; margin-top: 2px; }
+  .clock { font-size: 20px; }
+  .weather-chip { font-size: 10px; padding: 2px 7px 3px; }
+  .day-progress { margin-top: 5px; height: 3px; }
+  .gold-pill { height: 32px; padding: 0 9px 0 8px; font-size: 13.5px; gap: 5px; border-width: 1.5px; box-shadow: 0 3px 0 #6e4621, 0 6px 12px rgba(0, 0, 0, .22); }
+  .gold-pill .coin { width: 12px; height: 12px; }
+  .hud-top-right { gap: 5px; }
+  .icon-btn { width: 32px; height: 32px; font-size: 12px; border-radius: 10px; }
+  .hud-side { top: 48px; right: 12px; width: 202px; gap: 6px; }
+  .vitals { padding: 6px 9px 7px; gap: 4px; border-radius: 11px; }
+  .vital-row { grid-template-columns: 25px 1fr 29px; gap: 6px; }
+  .vital-label, .vital-num { font-size: 10px; }
+  .vitals .bar { height: 7px; }
+  .toasts { top: 96px; width: min(430px, 62%); gap: 5px; }
+  .toast { font-size: 11px; padding: 6px 11px 7px; line-height: 1.35; }
+  .context-hint { bottom: 92px; max-width: 72%; padding: 5px 10px 5px 6px; font-size: 11px; line-height: 1.25; gap: 6px; }
+  .context-hint .hint-key { min-width: 19px; height: 19px; padding: 0 5px; font-size: 10.5px; border-radius: 5px; }
+  .context-hint.invalid::before { font-size: 9px; padding: 2px 6px 3px; }
+}
+
+@media (pointer: coarse), (max-width: 760px) {
+  /* the bottom seed line is redundant on phones (the 包 button opens the seed bag) */
+  .seed-line { display: none; }
+  .hud-bottom { bottom: 8px; }
+  .context-hint { bottom: 92px; max-width: 70%; padding: 5px 10px 5px 6px; font-size: 11px; line-height: 1.25; gap: 6px; }
+  .context-hint .hint-key { min-width: 19px; height: 19px; padding: 0 5px; font-size: 10.5px; border-radius: 5px; }
+  .context-hint.invalid::before { font-size: 9px; padding: 2px 6px 3px; }
+  .toasts { top: 96px; width: min(430px, 68%); gap: 5px; }
+  .toast { font-size: 11px; padding: 6px 11px 7px; line-height: 1.35; }
+  /* compact, comfortable touch controls (they no longer block the hotbar) */
+  .touch-controls { left: 10px; right: 10px; bottom: 10px; }
+  .dpad { grid-template-columns: 40px 40px 40px; grid-template-rows: 40px 40px 40px; }
+  .dpad-btn { width: 40px; height: 40px; font-size: 12px; border-radius: 11px; }
+  .touch-actions { gap: 7px; }
+  .touch-run { width: 38px; height: 38px; font-size: 11px; }
+  .touch-action { width: 62px; height: 62px; font-size: 18px; }
+}
+
+@media (pointer: coarse) {
+  .tracker { display: none; }
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .toasts.modal-open { display: none; }
+}
+@media (max-width: 760px) {
+  .toasts { top: 84px; width: min(430px, 72%); }
+  .toasts.modal-open { top: 8px; }
+}
+@media (max-width: 600px) {
+  .hud-top { left: 8px; right: 8px; }
+  .date-card { padding: 5px 9px 6px; }
+  .clock { font-size: 18px; }
+  .gold-pill { height: 30px; padding: 0 8px 0 7px; font-size: 12.5px; }
+  .icon-btn { width: 30px; height: 30px; font-size: 11px; }
+  .hud-bottom { bottom: 8px; }
+  .hotbar { gap: 3px; padding: 4px 5px; border-radius: 14px; }
+  .slot { width: 36px; height: 40px; border-radius: 9px; }
+  .slot img { width: 20px; height: 20px; }
+  .slot.seed-icon-slot img { width: 18px; height: 18px; margin: 1px 0 0; }
+  .slot .slot-name { font-size: 8px; }
+  .slot .slot-key { display: none; }
+  .slot .slot-count { font-size: 8px; padding: 1px 3px 2px; top: 1px; right: 2px; min-width: 13px; }
+  .slot.selected { transform: translateY(-3px); }
+  .touch-controls { left: 8px; right: 8px; bottom: 8px; }
+  .dpad { grid-template-columns: 36px 36px 36px; grid-template-rows: 36px 36px 36px; }
+  .dpad-btn { width: 36px; height: 36px; font-size: 11px; border-radius: 10px; }
+  .touch-actions { gap: 6px; }
+  .touch-run { width: 34px; height: 34px; font-size: 10px; }
+  .touch-action { width: 56px; height: 56px; font-size: 17px; }
+  .context-hint { bottom: 84px; max-width: 66%; padding: 4px 8px 4px 5px; font-size: 10px; gap: 5px; }
+  .context-hint .hint-key { min-width: 17px; height: 17px; padding: 0 4px; font-size: 9.5px; }
 }

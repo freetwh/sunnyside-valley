@@ -116,6 +116,7 @@ const G = {
   particles: [], floats: [], rainDrops: [], info: null, hintKey: '',
   fishing: null, dialogue: null, confirmRestart: false, lastSummary: null,
   goalsSig: '', prevGoalsDone: new Set(), autosaveT: 0, saveT: null, lastSaveAt: 0,
+  pendingToasts: [], modalOpenedAt: 0,
 };
 
 // ------------------------------------------------------------------ audio
@@ -414,7 +415,16 @@ function refreshGoals(announce = true) {
   UI.trackerNote.classList.toggle('hidden', doneIds.size < goals.length);
 }
 
+function isCompactTouch() {
+  return window.matchMedia('(pointer: coarse), (max-width: 760px)').matches;
+}
 function showToast(text, type = 'info', ms = 2600) {
+  // On phones, don't stack toasts on top of an open modal: queue them and show after the panel closes.
+  if (G.mode === 'modal' && isCompactTouch()) {
+    G.pendingToasts.push({ text, type, ms });
+    if (G.pendingToasts.length > 3) G.pendingToasts.shift();
+    return;
+  }
   const el = document.createElement('div');
   el.className = 'toast ' + type;
   el.textContent = text;
@@ -492,7 +502,8 @@ function refreshHotbar() {
       countHtml = `<span class="slot-count">${st.seeds[st.selectedSeed] || 0}</span>`;
       iconCls = ' seed-icon-slot';
     }
-    html += `<button class="slot${sel ? ' selected' : ''}${iconCls}" data-tool="${t.id}" title="${t.name} (${t.key})" aria-label="${t.name}">
+    const tip = t.id === 'seeds' ? '种子 (3) · 再次点击更换种子' : `${t.name} (${t.key})`;
+    html += `<button class="slot${sel ? ' selected' : ''}${iconCls}" data-tool="${t.id}" title="${tip}" aria-label="${t.name}">
       <span class="slot-key">${t.key}</span>${countHtml}<img src="${icon}" alt=""><span class="slot-name">${t.name}</span></button>`;
   });
   UI.hotbar.innerHTML = html;
@@ -1116,6 +1127,8 @@ function openModal(type, html, opts = {}) {
   UI.modalPanel.className = 'modal-panel ' + type;
   UI.modalPanel.innerHTML = html;
   UI.modalPanel.scrollTop = 0;
+  G.modalOpenedAt = performance.now();
+  UI.toasts.innerHTML = '';
   UI.modalLayer.classList.remove('hidden');
   UI.toasts.classList.add('modal-open');
   hideHint();
@@ -1139,6 +1152,14 @@ function closeModal(silent = false) {
     G.info = getActionInfo(); updateHint();
   }
   if (!silent) AudioBank.play('close', { vol: 0.4 });
+  const pending = G.pendingToasts.splice(0);
+  if (pending.length) {
+    setTimeout(() => {
+      pending.forEach((t, i) => setTimeout(() => {
+        if (G.mode !== 'modal') showToast(t.text, t.type, t.ms);
+      }, i * 140));
+    }, 200);
+  }
 }
 
 function modalHeader(eyebrow, title, desc = '', closable = true) {
@@ -1486,6 +1507,7 @@ function showTitle() {
   UI.fade.classList.remove('show');
   UI.toasts.innerHTML = '';
   UI.toasts.classList.remove('modal-open');
+  G.pendingToasts = [];
   hideHint();
   G.particles = []; G.floats = [];
   G.trees = TREE_BASE.map((t) => ({ ...t, alive: true, hp: 2, flash: 0 }));
@@ -1526,6 +1548,7 @@ function beginPlaying(welcome, resumed = false) {
   G.mode = 'playing'; G.returnMode = 'playing';
   UI.toasts.innerHTML = '';
   UI.toasts.classList.remove('modal-open');
+  G.pendingToasts = [];
   AudioBank.init();
   AudioBank.setRain(G.state.weather === 'rain');
   G.autosaveT = 0;
@@ -1682,15 +1705,22 @@ function bindUI() {
   UI.contextHint.addEventListener('click', () => { if (G.mode === 'playing') tryAction(); });
 
   UI.hotbar.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-tool]'); if (!b) return;
-    if (G.mode === 'playing') selectTool(b.dataset.tool);
+    const b = e.target.closest('[data-tool]'); if (!b || G.mode !== 'playing') return;
+    const tool = b.dataset.tool;
+    // Tapping the seeds slot again opens the bag so the active seed can be swapped (handy on touch screens).
+    if (tool === 'seeds' && G.state.selectedTool === 'seeds') { openBag(); return; }
+    selectTool(tool);
   });
   canvas.addEventListener('pointerdown', (e) => {
-    if (G.mode === 'playing') { e.preventDefault(); tryAction(); }
+    // Mouse/pen can act directly on the world; touch players use the dedicated 「用」 button
+    // (or tap the action hint) so taps around the HUD never trigger tools by accident.
+    if (G.mode === 'playing' && e.pointerType !== 'touch') { e.preventDefault(); tryAction(); }
   });
 
   // modal events
-  UI.modalBackdrop.addEventListener('click', () => { if (G.mode === 'modal' && G.modalClosable) closeModal(); });
+  UI.modalBackdrop.addEventListener('click', () => {
+    if (G.mode === 'modal' && G.modalClosable && performance.now() - (G.modalOpenedAt || 0) > 280) closeModal();
+  });
   UI.modalPanel.addEventListener('click', (e) => {
     const el = e.target.closest('[data-buy],[data-sell],[data-sellall],[data-seed],[data-action]');
     if (!el) return;
@@ -1724,7 +1754,8 @@ function bindUI() {
     btn.addEventListener('pointercancel', up);
     btn.addEventListener('pointerleave', up);
   });
-  UI.touchAction.addEventListener('pointerdown', (e) => { e.preventDefault(); if (G.mode === 'playing') tryAction(); });
+  // Use click (not pointerdown) so the tap that opens a small modal cannot ghost-click the backdrop and close it.
+  UI.touchAction.addEventListener('click', (e) => { e.preventDefault(); if (G.mode === 'playing') tryAction(); });
   UI.touchRun.addEventListener('click', () => {
     input.touch.run = !input.touch.run;
     UI.touchRun.classList.toggle('on', input.touch.run);
